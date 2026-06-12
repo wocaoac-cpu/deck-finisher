@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deck Finisher — AI slides that don't break on .pptx export</title>
+<meta name="description" content="Turn an outline into a real .pptx that opens cleanly in PowerPoint, Keynote and WPS. No backend, no upload. The export-quality layer AI decks are missing.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0c10'/%3E%3Crect x='6' y='8' width='20' height='13' rx='1.6' fill='none' stroke='%23f0b429' stroke-width='1.7'/%3E%3Cpath d='M11 15.5 l3 3 l6 -6.5' fill='none' stroke='%23f0b429' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=Inter:wght@300;400;500;600;800&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0c10; --bg2:#101218; --panel:#14161d; --line:rgba(150,150,170,.12);
+  --line2:rgba(150,150,170,.22); --txt:#e9eaee; --dim:#8a8f9c; --dim2:#565b68;
+  --gold:#f0b429; --gold-soft:rgba(240,180,41,.1); --gold-line:rgba(240,180,41,.34);
+  --mono:'JetBrains Mono',monospace; --sans:'Inter','Noto Sans SC',-apple-system,sans-serif; --serif:'Fraunces','Noto Sans SC',serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:var(--gold);color:#0b0c10}
+a{color:var(--gold);text-decoration:none}
+.bg-glow{position:fixed;top:-25vh;left:50%;transform:translateX(-50%);width:90vw;height:60vh;z-index:0;pointer-events:none;background:radial-gradient(ellipse,rgba(240,180,41,.06),transparent 65%)}
+
+header{position:relative;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:18px 40px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:13px;letter-spacing:.14em}
+.logo b{font-weight:700}.logo span{color:var(--dim)}
+.hdr-r{display:flex;align-items:center;gap:18px}
+.tagn{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.1em}
+.lang{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--dim);cursor:pointer;border:1px solid var(--line2);border-radius:999px;padding:5px 12px;transition:.18s;background:none}
+.lang:hover{color:var(--gold);border-color:var(--gold-line)}
+
+.hero{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:64px 40px 18px;text-align:center}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.34em;color:var(--gold);margin-bottom:20px}
+h1{font-family:var(--serif);font-weight:900;font-size:clamp(34px,5.6vw,68px);line-height:1.05;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--gold)}
+.lede{font-size:16.5px;color:var(--dim);line-height:1.8;max-width:600px;margin:22px auto 0}
+.lede b{color:var(--txt);font-weight:600}
+
+.steps{position:relative;z-index:1;max-width:1180px;margin:30px auto 0;padding:0 40px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
+.step b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold);font-family:var(--mono);font-size:12px;font-weight:700}
+.step .arr{color:var(--dim2);margin:0 4px}
+.step strong{color:var(--txt);font-weight:600}
+
+.app{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:30px 40px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.pane.editor{border-color:var(--gold-line);box-shadow:0 0 0 1px var(--gold-soft),0 18px 50px rgba(0,0,0,.3)}
+.pane-h{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pane-h .t{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim)}
+.pane-h .t b{color:var(--gold)}
+#outline{flex:1;min-height:400px;width:100%;resize:vertical;border:none;outline:none;background:transparent;color:var(--txt);font-family:var(--mono);font-size:13.5px;line-height:1.85;padding:18px;tab-size:2}
+.hint{padding:10px 18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--dim2);line-height:1.7}
+.hint b{color:var(--dim)}
+
+.themes{display:flex;gap:8px;flex-wrap:wrap}
+.theme{cursor:pointer;border:1px solid var(--line2);border-radius:8px;padding:5px 11px;font-size:11px;font-family:var(--mono);letter-spacing:.05em;color:var(--dim);display:flex;align-items:center;gap:7px;transition:.18s}
+.theme:hover{color:var(--txt)}
+.theme.on{border-color:var(--gold-line);color:var(--gold);background:var(--gold-soft)}
+.theme i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+.preview-wrap{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;max-height:540px}
+.slide{aspect-ratio:16/9;border-radius:8px;overflow:hidden;position:relative;flex-shrink:0;box-shadow:0 8px 30px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.06)}
+.slide .s-inner{position:absolute;inset:0;padding:7% 8%;display:flex;flex-direction:column}
+.slide.title-slide .s-inner{justify-content:center}
+.slide .s-bar{position:absolute;left:0;top:0;bottom:0;width:5px}
+.slide .s-title{font-family:var(--serif);font-weight:900;line-height:1.12}
+.slide.title-slide .s-title{font-size:clamp(20px,3.4vw,34px)}
+.slide:not(.title-slide) .s-title{font-size:clamp(14px,2vw,21px);margin-bottom:3.5%}
+.slide .s-sub{font-size:clamp(10px,1.3vw,13px);margin-top:3%;opacity:.7}
+.slide .s-bullets{list-style:none;display:flex;flex-direction:column;gap:2.6%}
+.slide .s-bullets li{font-size:clamp(10px,1.45vw,14.5px);line-height:1.4;padding-left:18px;position:relative}
+.slide .s-bullets li::before{content:'';position:absolute;left:0;top:.5em;width:7px;height:7px;border-radius:2px}
+.slide .s-num{position:absolute;right:5%;bottom:4%;font-family:var(--mono);font-size:10px;opacity:.4}
+
+.bar{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 40px 60px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.bigbtn{font-family:var(--sans);font-weight:700;font-size:16px;letter-spacing:.02em;color:#0b0c10;background:var(--gold);border:none;padding:16px 34px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:11px;box-shadow:0 8px 34px rgba(240,180,41,.28);transition:.2s}
+.bigbtn:hover{transform:translateY(-2px);box-shadow:0 12px 44px rgba(240,180,41,.42)}
+.bigbtn:active{transform:translateY(0)}
+.barnote{font-size:13px;color:var(--dim);line-height:1.6}.barnote b{color:var(--gold)}
+
+.why{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 40px 90px;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.why>div{background:var(--bg2);padding:28px 26px}
+.why h3{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--gold);margin-bottom:14px}
+.why p{font-size:13.5px;color:var(--dim);line-height:1.85}.why p b{color:var(--txt)}
+
+footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:26px 40px 60px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--dim2);line-height:2;letter-spacing:.04em}
+.corner-badge{position:fixed;right:16px;bottom:16px;z-index:9999;display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;font:500 11px/1 var(--mono);letter-spacing:.16em;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--gold-line);background:rgba(11,12,16,.62);color:#f3d489;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);z-index:99999;background:var(--gold);color:#0b0c10;font-weight:600;font-size:14px;padding:13px 24px;border-radius:10px;box-shadow:0 10px 40px rgba(240,180,41,.4);opacity:0;pointer-events:none;transition:.3s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:880px){.app{grid-template-columns:1fr}.why{grid-template-columns:1fr}header{padding:14px 20px}.hero,.app,.bar,.why,.steps{padding-left:20px;padding-right:20px}.preview-wrap{max-height:none}.steps{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header>
+  <div class="logo">
+    <svg width="20" height="20" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#14161d"/><rect x="6" y="8" width="20" height="13" rx="1.6" fill="none" stroke="#f0b429" stroke-width="1.7"/><path d="M11 15.5 l3 3 l6 -6.5" fill="none" stroke="#f0b429" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>Deck Finisher</b><span data-i="logoSub"></span>
+  </div>
+  <div class="hdr-r">
+    <span class="tagn" data-i="tagn"></span>
+    <button class="lang" id="langBtn"></button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="kicker" data-i="kicker"></div>
+  <h1 id="h1"></h1>
+  <p class="lede" id="lede"></p>
+</div>
+
+<div class="steps" id="steps"></div>
+
+<div class="app">
+  <div class="pane editor">
+    <div class="pane-h"><span class="t" data-i="outlineLabel"></span><div class="themes" id="themes"></div></div>
+    <textarea id="outline" spellcheck="false"></textarea>
+    <div class="hint" id="hint"></div>
+  </div>
+  <div class="pane">
+    <div class="pane-h"><span class="t" data-i="previewLabel"></span><span class="t" id="count" style="color:var(--dim2)"></span></div>
+    <div class="preview-wrap" id="preview"></div>
+  </div>
+</div>
+
+<div class="bar">
+  <button class="bigbtn" id="export">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#0b0c10" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span data-i="exportBtn"></span>
+  </button>
+  <span class="barnote" id="barnote"></span>
+</div>
+
+<div class="why" id="why"></div>
+
+<footer id="foot"></footer>
+
+<div class="corner-badge"><svg width="13" height="13" viewBox="0 0 32 32"><rect x="6" y="8" width="20" height="13" rx="1.6" fill="none" stroke="#f0b429" stroke-width="1.8"/><path d="M11 15.5 l3 3 l6 -6.5" fill="none" stroke="#f0b429" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>DECK FINISHER</span></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

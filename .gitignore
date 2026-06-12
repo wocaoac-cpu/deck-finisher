@@ -1,0 +1,5 @@
+﻿node_modules/
+_*.png
+_*.pptx
+_today.js
+package-lock.json
