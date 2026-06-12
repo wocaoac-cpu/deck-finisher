@@ -47,7 +47,16 @@ h1 em{font-style:normal;color:var(--gold)}
 .pane-h{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pane-h .t{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim)}
 .pane-h .t b{color:var(--gold)}
-#outline{flex:1;min-height:400px;width:100%;resize:vertical;border:none;outline:none;background:transparent;color:var(--txt);font-family:var(--mono);font-size:13.5px;line-height:1.85;padding:18px;tab-size:2}
+.topicbar{display:flex;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(240,180,41,.045)}
+#topic{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line2);border-radius:8px;color:var(--txt);font-family:var(--sans);font-size:13.5px;padding:9px 12px;outline:none}
+#topic:focus{border-color:var(--gold-line)}
+#gen{white-space:nowrap;border-radius:8px;background:var(--gold-soft);color:var(--gold);border:1px solid var(--gold-line);font-family:var(--sans);font-weight:600;font-size:13px;padding:0 15px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.18s}
+#gen:hover{background:var(--gold);color:#0b0c10}
+#gen.busy{opacity:.55;pointer-events:none}
+#gen .spin{width:13px;height:13px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;display:none;animation:sp .7s linear infinite}
+#gen.busy .spin{display:inline-block}#gen.busy .ic{display:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+#outline{flex:1;min-height:360px;width:100%;resize:vertical;border:none;outline:none;background:transparent;color:var(--txt);font-family:var(--mono);font-size:13.5px;line-height:1.85;padding:18px;tab-size:2}
 .hint{padding:10px 18px;border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--dim2);line-height:1.7}
 .hint b{color:var(--dim)}
 
@@ -114,6 +123,10 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:26px
 <div class="app">
   <div class="pane editor">
     <div class="pane-h"><span class="t" data-i="outlineLabel"></span><div class="themes" id="themes"></div></div>
+    <div class="topicbar">
+      <input id="topic" type="text">
+      <button id="gen"><span class="ic">✨</span><span class="spin"></span><span data-i="genBtn"></span></button>
+    </div>
     <textarea id="outline" spellcheck="false"></textarea>
     <div class="hint" id="hint"></div>
   </div>

@@ -17,6 +17,12 @@
       outlineLabel:'OUTLINE', previewLabel:'PREVIEW',
       hint:"<b># Title</b> = cover　<b>## Heading</b> = new slide　<b>- point</b> = bullet (indent for sub-level)　<b>&gt; text</b> = subtitle",
       exportBtn:"Export .pptx",
+      topicPh:"One line — what's this deck about?  e.g. Q3 sales review for the board",
+      genBtn:"Generate outline",
+      genEmpty:"Type a topic first ↑",
+      genBusy:"Writing your outline…",
+      genFail:m=>"AI generation failed: "+m,
+      genNoKey:"AI generation runs on the Cloudflare site (deck-finisher.pages.dev). On GitHub Pages it's static-only.",
       barnote:"It exports <b>real OOXML</b> — not an image, not a webpage. Double-click to keep editing in PowerPoint.",
       count:n=>n+" slides",
       why:[
@@ -61,6 +67,12 @@
       outlineLabel:'大纲 · OUTLINE', previewLabel:'实时预览 · PREVIEW',
       hint:"<b># 标题</b> = 封面　<b>## 标题</b> = 新一页　<b>- 要点</b> = 项目符号（缩进=子层级）　<b>&gt; 文字</b> = 副标题",
       exportBtn:"导出 .pptx",
+      topicPh:"一句话——这份 PPT 讲什么？例：给董事会的 Q3 销售复盘",
+      genBtn:"一键生成大纲",
+      genEmpty:"先在上面填个主题 ↑",
+      genBusy:"正在为你写大纲…",
+      genFail:m=>"AI 生成失败："+m,
+      genNoKey:"AI 生成在 Cloudflare 站（deck-finisher.pages.dev）可用；GitHub Pages 是纯静态没有后端。",
       barnote:"导出的是<b>真·OOXML</b>，不是图片不是网页——双击就能在 PowerPoint 里继续编辑。",
       count:n=>n+" 页",
       why:[
@@ -202,6 +214,7 @@
     document.querySelectorAll("[data-i]").forEach(el=>{ const k=el.getAttribute("data-i"); if(T()[k]!=null) el.innerHTML=T()[k]; });
     $("h1").innerHTML=T().h1; $("lede").innerHTML=T().lede; $("hint").innerHTML=T().hint;
     $("barnote").innerHTML=T().barnote; $("foot").textContent=T().foot; $("langBtn").textContent=T().langBtn;
+    $("topic").placeholder=T().topicPh; $("gen").querySelector("[data-i='genBtn']").textContent=T().genBtn;
     buildSteps(); buildWhy(); buildThemes();
   }
 
@@ -221,6 +234,30 @@
   $("outline").addEventListener("input",()=>{ userEditedOutline=true; refresh(); });
   $("export").addEventListener("click",()=>exportPptx(slides));
   $("langBtn").addEventListener("click",()=>setLang(lang==="zh"?"en":"zh"));
+
+  // ---------------- AI: one-line topic -> outline ----------------
+  async function generate(){
+    const topic = $("topic").value.trim();
+    if(!topic){ toast(T().genEmpty); $("topic").focus(); return; }
+    const btn=$("gen"); btn.classList.add("busy"); toast(T().genBusy);
+    try{
+      const res = await fetch("/api/outline",{ method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ topic, lang }) });
+      if(res.status===404 || res.status===405){ toast(T().genNoKey); return; }
+      const data = await res.json().catch(()=>({error:"bad_json"}));
+      if(data.error){ toast(data.error==="no_key" ? T().genNoKey : T().genFail(data.message||data.error)); return; }
+      if(data.outline){
+        userEditedOutline = true;            // 别让语言切换覆盖生成结果
+        $("outline").value = data.outline;
+        refresh();
+        $("preview").scrollTop = 0;
+        toast(lang==="zh" ? "大纲已生成 · 可继续编辑后导出" : "Outline ready · edit & export");
+      } else { toast(T().genFail("empty")); }
+    }catch(e){ toast(T().genNoKey); }
+    finally{ btn.classList.remove("busy"); }
+  }
+  $("gen").addEventListener("click", generate);
+  $("topic").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); generate(); } });
 
   window.__deck={ parse, get slides(){return slides;}, exportPptx:()=>exportPptx(slides), THEMES, setLang, get lang(){return lang;} };
 })();
